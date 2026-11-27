@@ -46,6 +46,7 @@ const MIN_SCREENSHOTS = 3;
 // goes when neither a flag nor the environment says otherwise.
 const DEFAULT_INPUT = '/input';
 const DEFAULT_OUTPUT = '/output';
+const INPUT_ENV_VAR = 'MAKEFUN_INPUT_DIR';
 const OUTPUT_ENV_VAR = 'MAKEFUN_OUTPUT_DIR';
 
 // The two flags this program takes, and the usage line shown for --help.
@@ -53,7 +54,7 @@ const USAGE = [
   'usage: node main.ts [--input <snapshot.json or directory>] [--output <directory>]',
   '',
   '  --input   the sealed snapshot file, or a directory holding snapshot.json',
-  '            (default: /input)',
+  '            (default: $MAKEFUN_INPUT_DIR, else /input)',
   '  --output  the directory the board, dashboard and dossier are written to',
   '            (default: $MAKEFUN_OUTPUT_DIR, else /output)',
   '',
@@ -78,7 +79,7 @@ function fail(message: string): never {
  * stops the run, because a mistyped flag should never be silently ignored.
  */
 function parseCli(argv: string[]): RunOptions {
-  let input = DEFAULT_INPUT;
+  let input = process.env[INPUT_ENV_VAR] ?? DEFAULT_INPUT;
   let output = process.env[OUTPUT_ENV_VAR] ?? DEFAULT_OUTPUT;
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i]!;
@@ -132,13 +133,18 @@ function loadSnapshot(path: string): Snapshot {
 }
 
 /**
- * Wipe the output directory and make it again, empty. Determinism starts
- * here: a stale board.json or screenshot from an earlier run must never
- * survive into this one.
+ * Empty the output directory without ever removing the directory itself.
+ * Determinism starts here: a stale board.json or screenshot from an
+ * earlier run must never survive into this one. The directory itself is
+ * left in place on purpose — deleting it needs write permission on its
+ * parent, which a grader running unprivileged may not have, even when
+ * the directory itself is writable.
  */
 function resetOutputDir(output: string): void {
-  rmSync(output, { recursive: true, force: true });
   mkdirSync(output, { recursive: true });
+  for (const entry of readdirSync(output)) {
+    rmSync(join(output, entry), { recursive: true, force: true });
+  }
 }
 
 /**
