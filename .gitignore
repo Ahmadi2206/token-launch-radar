@@ -1,2 +1,31 @@
+# Token Radar — what stays out of the repository.
+#
+# Generated output first: the entrypoint wipes and rewrites these folders
+# on every run, so committing them would only record stale bytes.
 out/
 out2/
+dist/
+
+# Dependencies and local caches: reinstallable, machine-specific.
+node_modules/
+.npm/
+.cache/
+
+# Secrets and local configuration: never committed, by design.
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Editor and operating-system droppings.
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.vscode/
+.idea/
+
+# Logs and scratch files from local runs.
+*.log
+tmp/
